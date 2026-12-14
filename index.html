@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Central RPG</title>
+<style>
+:root{--bg:#101114;--panel:#191b20;--line:#30333b;--text:#f1f1f2;--muted:#a5a7af;--red:#a8323c;--green:#287b51;--gold:#c5a56a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui, sans-serif}
+header{padding:22px 16px;text-align:center;border-bottom:1px solid var(--line)}h1{margin:0;font-size:25px;letter-spacing:2px}header p{margin:5px 0 0;color:var(--muted)}
+main{max-width:1000px;margin:22px auto;padding:0 14px 40px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 14px;color:var(--gold)}h3{font-size:14px;color:var(--muted);margin:18px 0 9px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;background:#101216;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:10px}
+textarea{min-height:90px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{background:#333842;color:white;border:1px solid #454b56;padding:9px 13px;border-radius:7px;cursor:pointer}
+button.primary{background:#775b31;border-color:#967443}button:disabled{opacity:.5}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px}
+.skill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:7px;background:#612a30;border:1px solid #8a3b44;cursor:pointer;text-align:left}
+.skill.on{background:#20563d;border-color:#34845d}.skill small{color:#eee;white-space:nowrap}
+.bar{height:10px;background:#333;border-radius:10px;overflow:hidden;margin:8px 0}.fill{height:100%;background:#9c4148;width:50%}
+.resource{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center}.resource strong{min-width:55px;text-align:center}
+#app{display:none}#status{color:var(--muted);font-size:13px;margin-top:8px;white-space:pre-wrap}.muted{color:var(--muted);font-size:13px}
+.itemrow{display:flex;gap:8px;margin:7px 0}.itemrow input{flex:1}.itemrow button{flex-shrink:0}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>CENTRAL RPG</h1><p>Ficha de personagem</p></header>
+<main>
+<section class="panel" id="entry">
+<h2>Acessar central</h2>
+<div class="grid">
+<div><label for="mode">Tipo de acesso</label><select id="mode"><option value="player">Jogador — código</option><option value="master">Mestre — conta</option></select></div>
+<div id="codeBox"><label for="accessCode">Código do personagem</label><input id="accessCode" autocomplete="off" placeholder="Digite seu código"></div>
+<div id="emailBox" class="hidden"><label for="email">E-mail do mestre</label><input id="email" type="email"></div>
+<div id="passwordBox" class="hidden"><label for="password">Senha</label><input id="password" type="password"></div>
+</div><div class="actions"><button class="primary" id="loginBtn">Entrar</button></div><div id="status"></div>
+</section>
+<section id="app">
+<div class="panel"><div class="actions" style="justify-content:space-between;margin:0"><h2 style="margin:8px 0">Ficha</h2><button id="logoutBtn">Sair</button></div><div id="masterTools" class="hidden actions"><button id="newBtn">Novo personagem</button><button id="saveCodeBtn">Gerar código de acesso</button></div><p class="muted" id="accessInfo"></p></div>
+<div class="panel">
+<h2>Informações</h2><div class="grid">
+<div><label>Nome</label><input data-field="name"></div><div><label>Idade</label><input data-field="age" type="number"></div><div><label>Estatura</label><input data-field="height"></div><div><label>Antecedente</label><input data-field="background"></div><div><label>Divisão</label><input data-field="division"></div><div><label>Patente</label><input data-field="rank"></div><div><label>Sinete</label><input data-field="signet"></div><div><label>Nível (1–20)</label><input data-field="level" type="number" min="1" max="20" value="1"></div>
+</div></div>
+<div class="panel"><h2>Recursos</h2>
+<div class="grid"><div><label>Pontos de vida</label><div class="resource"><button data-resource="hp" data-delta="-1">−</button><strong id="hpText">0 / 0</strong><button data-resource="hp" data-delta="1">+</button><span></span></div><label>Máximo PV</label><input data-field="hp_max" type="number" min="0"></div>
+<div><label>Mana</label><div class="resource"><button data-resource="mp" data-delta="-1">−</button><strong id="mpText">0 / 0</strong><button data-resource="mp" data-delta="1">+</button><span></span></div><label>Máximo mana</label><input data-field="mp_max" type="number" min="0"></div></div></div>
+<div class="panel"><h2>Atributos</h2><div class="grid" id="attributes"></div></div>
+<div class="panel"><h2>Perícias</h2><p class="muted">Toque em uma perícia para alternar entre não treinada e treinada.</p><div class="skills" id="skills"></div></div>
+<div class="panel"><h2>Inventário</h2><div id="inventory"></div><div class="actions"><button id="addItem">Adicionar item</button></div></div>
+<div class="actions"><button class="primary" id="saveBtn">Salvar alterações</button></div><div id="saveStatus" class="muted"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL=https://gudojhdasjffnbktuqdc.supabase.co;
+const SUPABASE_ANON_KEY=sb_publishable_c6qho9bcErfUWwEGk16ddQ_JEb_1O5B;
+const ready=!SUPABASE_URL.startsWith("COLE_AQUI")&&!SUPABASE_ANON_KEY.startsWith("COLE_AQUI");
+const sb=ready?supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
+const skillNames=["Atletismo","Acrobacia","Atuação","Enganação","Furtividade","História","Intimidação","Intuição","Investigação","Medicina","Percepção","Persuasão","Prestidigitação","Sobrevivência"];
+const attrNames=["Força","Destreza","Constituição","Sabedoria","Inteligência","Carisma"];
+let character=null, isMaster=false, playerCode=null;
+const $=s=>document.querySelector(s);
+function status(t){$("#status").textContent=t}
+function bonus(){let l=Math.max(1,Math.min(20,Number(character?.level)||1));return 2+Math.floor((l-1)/4)}
+function blank(){return {name:"",age:"",height:"",background:"",division:"",rank:"",signet:"",level:1,hp:10,hp_max:10,mp:5,mp_max:5,attributes:{},trained_skills:[],inventory:[]}}
+$("#mode").onchange=()=>{let m=$("#mode").value;$("#codeBox").classList.toggle("hidden",m!=="player");$("#emailBox").classList.toggle("hidden",m!=="master");$("#passwordBox").classList.toggle("hidden",m!=="master")};
+function render(){
+$("#app").style.display="block";$("#entry").style.display="none";$("#accessInfo").textContent=isMaster?"Acesso de mestre":"Acesso de jogador";
+document.querySelectorAll("[data-field]").forEach(el=>{let k=el.dataset.field;el.value=character[k]??"";el.disabled=!isMaster&&false;});
+$("#attributes").innerHTML="";attrNames.forEach(n=>{let k=n.toLowerCase();let d=document.createElement("div");d.innerHTML=`<label>${n}</label><input type="number" min="0" data-attr="${k}" value="${character.attributes?.[k]??0}">`;$("#attributes").append(d)});
+$("#skills").innerHTML="";skillNames.forEach(n=>{let on=(character.trained_skills||[]).includes(n);let b=document.createElement("button");b.className="skill"+(on?" on":"");b.innerHTML=`<span>${n}</span><small>${on?"Treinada · +"+bonus():"Não treinada"}</small>`;b.onclick=()=>{let a=new Set(character.trained_skills||[]);on?a.delete(n):a.add(n);character.trained_skills=[...a];renderSkills()};$("#skills").append(b)});
+renderResources();renderInventory();
+}
+function renderSkills(){[...$("#skills").children].forEach((b,i)=>{let n=skillNames[i],on=(character.trained_skills||[]).includes(n);b.className="skill"+(on?" on":"");b.querySelector("small").textContent=on?"Treinada · +"+bonus():"Não treinada"})}
+function renderResources(){$("#hpText").textContent=`${character.hp??0} / ${character.hp_max??0}`;$("#mpText").textContent=`${character.mp??0} / ${character.mp_max??0}`}
+function renderInventory(){$("#inventory").innerHTML="";(character.inventory||[]).forEach((v,i)=>{let d=document.createElement("div");d.className="itemrow";let inp=document.createElement("input");inp.value=v;inp.placeholder="Ex.: Espada 4d6";inp.oninput=()=>character.inventory[i]=inp.value;let del=document.createElement("button");del.textContent="Remover";del.onclick=()=>{character.inventory.splice(i,1);renderInventory()};d.append(inp,del);$("#inventory").append(d)})}
+$("#skills").addEventListener("click",()=>{});
+document.querySelectorAll("[data-resource]").forEach(b=>b.onclick=()=>{let k=b.dataset.resource;character[k]=Math.max(0,Math.min(Number(character[k+"_max"]||0),Number(character[k]||0)+Number(b.dataset.delta)));renderResources()});
+document.querySelectorAll("[data-field]").forEach(el=>el.addEventListener("input",()=>{let k=el.dataset.field;character[k]=el.type==="number"?Number(el.value):el.value;if(k==="level")renderSkills()}));
+$("#attributes").addEventListener("input",e=>{if(e.target.dataset.attr)character.attributes[e.target.dataset.attr]=Number(e.target.value)});
+$("#addItem").onclick=()=>{character.inventory.push("");renderInventory()};
+$("#newBtn").onclick=()=>{character=blank();render()};
+$("#logoutBtn").onclick=async()=>{if(isMaster)await sb.auth.signOut();character=null;$("#app").style.display="none";$("#entry").style.display="block";status("Você saiu.")};
+$("#loginBtn").onclick=async()=>{
+ if(!ready){status("Falta configurar a URL e a chave pública do Supabase no início deste arquivo. Veja o README.");return}
+ if($("#mode").value==="master"){
+  let {data,error}=await sb.auth.signInWithPassword({email:$("#email").value,password:$("#password").value});if(error){status(error.message);return}
+  isMaster=true;let {data:rows,error:e}=await sb.from("characters").select("*").order("created_at",{ascending:false});if(e){status(e.message);return}
+  if(rows.length){character=rows[0]}else{character=blank()}$("#masterTools").classList.remove("hidden");render();status("Acesso de mestre autorizado.");
+ }else{
+  let code=$("#accessCode").value.trim();if(!code){status("Digite seu código.");return}
+  let {data,error}=await sb.functions.invoke("player-access",{body:{action:"get",code}});if(error||!data?.character){status(data?.error||error?.message||"Código inválido.");return}
+  isMaster=false;playerCode=code;character=data.character;$("#masterTools").classList.add("hidden");render();status("Personagem carregado.");
+ }
+};
+$("#saveBtn").onclick=async()=>{
+ document.querySelectorAll("[data-field]").forEach(el=>{let k=el.dataset.field;character[k]=el.type==="number"?Number(el.value):el.value});
+ if(isMaster){
+  let {data:user}=await sb.auth.getUser();let payload={...character,owner_id:user.user.id};delete payload.id;delete payload.created_at;delete payload.updated_at;
+  let result=character.id?await sb.from("characters").update(payload).eq("id",character.id).select().single():await sb.from("characters").insert(payload).select().single();
+  if(result.error){$("#saveStatus").textContent=result.error.message;return}character=result.data;$("#saveStatus").textContent="Personagem salvo.";
+ }else{
+  let {data,error}=await sb.functions.invoke("player-access",{body:{action:"save",code:playerCode,character}});
+  $("#saveStatus").textContent=error?(data?.error||error.message):(data?.ok?"Alterações salvas.":"Não foi possível salvar.");
+ }
+};
+$("#saveCodeBtn").onclick=async()=>{
+ if(!character.id){$("#saveStatus").textContent="Salve o personagem primeiro.";return}
+ let code=prompt("Crie um código de acesso para este personagem:");if(!code)return;
+ let {data,error}=await sb.functions.invoke("player-access",{body:{action:"set_code",character_id:character.id,code}});
+ $("#saveStatus").textContent=error?(data?.error||error.message):(data?.ok?"Código configurado: "+code:"Não foi possível criar o código.");
+};
+</script>
+</body></html>
